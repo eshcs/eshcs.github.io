@@ -1,0 +1,153 @@
+---
+layout: default
+---
+
+<article class="post">
+    <header class="post-header">
+        <h1 class="post-title">{{ page.title }}</h1>
+        <div class="post-meta">
+            <span class="date">{{ page.date | date: "%B %d, %Y" }}</span>
+            {% if page.categories %}
+            <span class="categories">
+                {% for category in page.categories %}
+                    <span class="category">{{ category }}</span>
+                {% endfor %}
+            </span>
+            {% endif %}
+        </div>
+    </header>
+    
+    <div class="post-content">
+        {{ content }}
+    </div>
+    
+    <footer class="post-footer">
+        <div class="post-nav">
+            {% if page.previous %}
+            <a href="{{ page.previous.url | relative_url }}" class="prev-post">
+                ← {{ page.previous.title | truncate: 50 }}
+            </a>
+            {% endif %}
+            {% if page.next %}
+            <a href="{{ page.next.url | relative_url }}" class="next-post">
+                {{ page.next.title | truncate: 50 }} →
+            </a>
+            {% endif %}
+        </div>
+    </footer>
+</article>
+
+<style>
+.post {
+    max-width: 800px;
+    margin: 4rem auto;
+}
+
+.post-header {
+    margin-bottom: 3rem;
+    padding-bottom: 2rem;
+    border-bottom: 1px solid var(--border-color);
+}
+
+.post-title {
+    font-size: 2.5rem;
+    margin-bottom: 1rem;
+    line-height: 1.2;
+}
+
+.post-meta {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.9rem;
+    color: var(--text-muted);
+}
+
+.post-meta span {
+    margin-right: 1.5rem;
+}
+
+.post-meta .date::before {
+    content: '📅 ';
+}
+
+
+.post-meta .category {
+    background: var(--bg-secondary);
+    padding: 0.2rem 0.6rem;
+    border-radius: 4px;
+    margin-left: 0.5rem;
+    color: var(--accent-primary);
+}
+
+.post-content {
+    line-height: 1.8;
+    font-size: 1.1rem;
+    color: var(--text-secondary);
+}
+
+.post-content h2 {
+    margin: 2.5rem 0 1rem;
+    font-size: 1.8rem;
+    color: var(--text-primary);
+}
+
+.post-content h3 {
+    margin: 2rem 0 0.8rem;
+    font-size: 1.4rem;
+    color: var(--text-primary);
+}
+
+.post-content p {
+    margin-bottom: 1.5rem;
+}
+
+.post-content ul, .post-content ol {
+    margin: 1.5rem 0;
+    padding-left: 2rem;
+}
+
+.post-content li {
+    margin-bottom: 0.5rem;
+}
+
+.post-content blockquote {
+    border-left: 3px solid var(--accent-primary);
+    padding-left: 1.5rem;
+    margin: 2rem 0;
+    color: var(--text-secondary);
+    font-style: italic;
+}
+
+.post-footer {
+    margin-top: 4rem;
+    padding-top: 2rem;
+    border-top: 1px solid var(--border-color);
+}
+
+.post-nav {
+    display: flex;
+    justify-content: space-between;
+    gap: 2rem;
+}
+
+.post-nav a {
+    color: var(--text-secondary);
+    text-decoration: none;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.9rem;
+    transition: color 0.3s ease;
+}
+
+.post-nav a:hover {
+    color: var(--accent-primary);
+}
+
+.prev-post {
+    flex: 1;
+    text-align: left;
+}
+
+.next-post {
+    flex: 1;
+    text-align: right;
+}
+</style>

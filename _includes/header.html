@@ -1,0 +1,9 @@
+<header>
+    <nav class="container">
+        <a href="{{ '/' | relative_url }}" class="logo">eshcs</a>
+        <ul class="nav-links">
+            <li><a href="{{ '/' | relative_url }}" class="{% if page.url == '/' %}active{% endif %}">home</a></li>
+            <li><a href="{{ '/blog' | relative_url }}" class="{% if page.url contains '/blog' %}active{% endif %}">blog</a></li>
+        </ul>
+    </nav>
+</header>
