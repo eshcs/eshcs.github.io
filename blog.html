@@ -4,46 +4,346 @@ title: Blog
 permalink: /blog/
 ---
 
-<section class="hero" style="padding: 3rem 0; min-height: auto;">
-    <div class="hero-content">
-        <div class="terminal-header">
-            <span class="prompt">$</span> ls -la /thoughts
-        </div>
-        <h1>Blog</h1>
-        <p class="subtitle">Thoughts on DevEx, testing, and engineering culture</p>
-    </div>
-</section>
+<div class="terminal-fullscreen" id="terminal-container" style="position: absolute; left: -2rem; right: -2rem; top: 0;">
+    <pre><code><span id="terminal-output">$ ls -la /thoughts
+total {{ site.posts.size }}
+drwxr-xr-x  {{ site.posts.size }} edd  staff  {{ site.posts.size }} posts
 
-<section class="section" style="padding-top: 2rem;">
-    <div class="blog-posts">
-        {% for post in site.posts %}
-        <article class="blog-post card">
-            <h3><a href="{{ post.url | relative_url }}">{{ post.title }}</a></h3>
-            <div class="post-meta">
-                <span class="date">{{ post.date | date: "%B %d, %Y" }}</span>
-            </div>
-            <p class="post-excerpt">{{ post.excerpt | strip_html | truncate: 300 }}</p>
-            <a href="{{ post.url | relative_url }}" class="read-more" style="color: var(--accent-primary); text-decoration: none; font-family: 'JetBrains Mono', monospace; font-size: 0.9rem;">
-                Read more →
-            </a>
-        </article>
-        {% endfor %}
-    </div>
-    
-</section>
+<span class="text-muted">Type 'help' for available commands</span></span>
+<span id="terminal-prompt">
+$ <input type="text" id="terminal-input" class="terminal-inline-input" autofocus></span></code></pre>
+</div>
+
+<!-- Hidden blog posts for data access -->
+<div class="blog-posts-hidden" style="display: none;">
+    {% for post in site.posts %}
+    <article class="blog-post-data" 
+             data-title="{{ post.title }}" 
+             data-url="{{ post.url | relative_url }}"
+             data-date="{{ post.date | date: '%B %d, %Y' }}"
+             data-excerpt="{{ post.excerpt | strip_html | truncate: 300 | escape }}">
+    </article>
+    {% endfor %}
+</div>
 
 <style>
-.pagination {
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    gap: 2rem;
-    margin-top: 3rem;
+/* Hide footer on blog page */
+body:has(.terminal-fullscreen) footer {
+    display: none;
 }
 
-.page-number {
+.terminal-fullscreen {
+    min-height: calc(100vh - 7rem - 1px); /* viewport - header - gap - border */
+    background: var(--bg-primary);
+    padding: 2rem;
+    overflow-y: auto;
+    cursor: text;
     font-family: 'JetBrains Mono', monospace;
-    color: var(--text-secondary);
-    font-size: 0.9rem;
+    box-sizing: border-box;
+}
+
+.terminal-fullscreen pre {
+    margin: 0;
+    white-space: pre-wrap;
+    word-wrap: break-word;
+    background: transparent;
+    border: none;
+    padding: 0;
+}
+
+.terminal-fullscreen code {
+    background: transparent;
+    padding: 0;
+}
+
+.terminal-fullscreen .text-muted {
+    color: var(--text-muted);
+    opacity: 0.7;
+}
+
+.terminal-inline-input {
+    background: transparent;
+    border: none;
+    color: var(--accent-primary);
+    font-family: inherit;
+    font-size: inherit;
+    outline: none;
+    width: calc(100% - 30px);
+    display: inline;
+}
+
+#terminal-prompt {
+    display: inline;
 }
 </style>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const terminalInput = document.getElementById('terminal-input');
+    const terminalOutput = document.getElementById('terminal-output');
+    const blogPostsData = document.querySelectorAll('.blog-post-data');
+    
+    // Store command history
+    let commandHistory = [];
+    let historyIndex = -1;
+    
+    // Get post data from data attributes
+    const posts = Array.from(blogPostsData).map(post => ({
+        title: post.dataset.title,
+        url: post.dataset.url,
+        excerpt: post.dataset.excerpt,
+        date: post.dataset.date
+    }));
+    
+    function appendToTerminal(text, isCommand = false) {
+        const output = document.getElementById('terminal-output');
+        if (isCommand) {
+            output.innerHTML += `\n\n$ ${text}`;
+        } else {
+            output.innerHTML += `\n${text}`;
+        }
+        // Force scroll terminal to bottom and ensure input is visible
+        const container = document.getElementById('terminal-container');
+        const terminalInput = document.getElementById('terminal-input');
+        
+        requestAnimationFrame(() => {
+            // Scroll to bottom
+            container.scrollTop = container.scrollHeight;
+            // Ensure the input field is in view
+            terminalInput.scrollIntoView({ behavior: 'smooth', block: 'end' });
+            
+            // Double-check after DOM settles
+            setTimeout(() => {
+                container.scrollTop = container.scrollHeight;
+            }, 100);
+        });
+    }
+    
+    function executeCommand(cmd) {
+        const parts = cmd.trim().split(' ');
+        const command = parts[0];
+        const args = parts.slice(1).join(' ');
+        
+        // Add command to history
+        commandHistory.push(cmd);
+        historyIndex = commandHistory.length;
+        
+        appendToTerminal(cmd, true);
+        
+        switch(command) {
+            case 'ls':
+                const showAll = args.includes('-la') || args.includes('-l') || args.includes('-a');
+                if (showAll) {
+                    posts.forEach((post, i) => {
+                        appendToTerminal(`-rw-r--r--  1 edd  staff  ${post.excerpt.length} ${post.date}  ${post.title.replace(/\s+/g, '_')}.md`);
+                    });
+                } else {
+                    const titles = posts.map(p => p.title.replace(/\s+/g, '_') + '.md').join('  ');
+                    appendToTerminal(titles);
+                }
+                break;
+                
+            case 'cat':
+                const filename = args.replace('.md', '').replace(/_/g, ' ').trim();
+                const post = posts.find(p => p.title.toLowerCase() === filename.toLowerCase());
+                if (post) {
+                    appendToTerminal(`---\ntitle: ${post.title}\ndate: ${post.date}\n---\n\n${post.excerpt}\n\n[Type 'open ${post.title.replace(/\s+/g, '_')}.md' to read full post]`);
+                } else if (args) {
+                    appendToTerminal(`cat: ${args}: No such file or directory`);
+                } else {
+                    appendToTerminal('cat: missing file operand');
+                }
+                break;
+                
+            case 'open':
+                const openFilename = args.replace('.md', '').replace(/_/g, ' ').trim();
+                const openPost = posts.find(p => p.title.toLowerCase() === openFilename.toLowerCase());
+                if (openPost) {
+                    appendToTerminal(`Opening ${openPost.title} in new tab...`);
+                    window.open(openPost.url, '_blank');
+                } else if (args) {
+                    appendToTerminal(`open: ${args}: No such file or directory`);
+                } else {
+                    appendToTerminal('open: missing file operand');
+                }
+                break;
+                
+            case 'grep':
+                if (!args) {
+                    appendToTerminal('grep: missing pattern');
+                    break;
+                }
+                const pattern = args.toLowerCase();
+                let matches = 0;
+                posts.forEach(post => {
+                    const matchInTitle = post.title.toLowerCase().includes(pattern);
+                    const matchInExcerpt = post.excerpt.toLowerCase().includes(pattern);
+                    if (matchInTitle || matchInExcerpt) {
+                        appendToTerminal(`${post.title.replace(/\s+/g, '_')}.md:${matchInTitle ? post.title : post.excerpt.substring(0, 80)}...`);
+                        matches++;
+                    }
+                });
+                if (matches === 0) {
+                    appendToTerminal(`grep: no matches found for "${args}"`);
+                }
+                break;
+                
+            case 'clear':
+                document.getElementById('terminal-output').innerHTML = '$ ls -la /thoughts\ntotal ' + posts.length + '\ndrwxr-xr-x  ' + posts.length + ' edd  staff  ' + posts.length + ' posts\n\n<span class="text-muted">Type \'help\' for available commands</span>';
+                break;
+                
+            case 'help':
+                appendToTerminal(`Available commands:
+  ls [-la]          List all blog posts
+  cat <file>              Read a post excerpt in terminal
+  open <file>             Open the full blog post
+  grep <pattern>             Search for posts containing pattern
+  clear             Clear terminal and show all posts
+  pwd               Show current directory
+  whoami            Show current user
+  help              Show this help message`);
+                break;
+                
+            case 'pwd':
+                appendToTerminal('/thoughts');
+                break;
+                
+            case 'whoami':
+                appendToTerminal('reader');
+                break;
+                
+            case '':
+                // Empty command, do nothing
+                break;
+                
+            default:
+                appendToTerminal(`-bash: ${command}: command not found`);
+        }
+    }
+    
+    // Tab autocomplete functionality
+    function autocomplete(partial) {
+        const parts = partial.split(' ');
+        const command = parts[0];
+        const arg = parts.slice(1).join(' ');
+        
+        // Available commands
+        const commands = ['ls', 'cat', 'open', 'grep', 'clear', 'pwd', 'whoami', 'help'];
+        
+        // If no space yet, autocomplete command
+        if (!partial.includes(' ')) {
+            const matches = commands.filter(cmd => cmd.startsWith(command.toLowerCase()));
+            
+            if (matches.length === 1) {
+                // Single match - complete it
+                return matches[0] + ' ';
+            } else if (matches.length > 1) {
+                // Multiple matches - show them
+                appendToTerminal('');
+                matches.forEach(m => appendToTerminal('  ' + m));
+                // Return common prefix if exists
+                const commonPrefix = findCommonPrefix(matches);
+                if (commonPrefix.length > command.length) {
+                    return commonPrefix;
+                }
+            }
+            return partial;
+        }
+        
+        // Autocomplete for commands that take filenames
+        if (['cat', 'open'].includes(command) && arg) {
+            const searchTerm = arg.toLowerCase().replace('.md', '');
+            const filenames = posts.map(p => p.title.replace(/\s+/g, '_') + '.md');
+            
+            // Find matching filenames
+            const matches = filenames.filter(f => 
+                f.toLowerCase().startsWith(searchTerm) || 
+                f.toLowerCase().startsWith(searchTerm.replace(/_/g, ' '))
+            );
+            
+            if (matches.length === 1) {
+                // Single match - complete it
+                return command + ' ' + matches[0];
+            } else if (matches.length > 1) {
+                // Multiple matches - show them
+                appendToTerminal('');
+                matches.forEach(m => appendToTerminal('  ' + m));
+                // Return common prefix if exists
+                const commonPrefix = findCommonPrefix(matches);
+                if (commonPrefix.length > arg.length) {
+                    return command + ' ' + commonPrefix;
+                }
+            }
+        }
+        
+        // Autocomplete for ls flags
+        if (command === 'ls' && arg.startsWith('-')) {
+            const flags = ['-l', '-la', '-a'];
+            const matches = flags.filter(f => f.startsWith(arg));
+            
+            if (matches.length === 1) {
+                return command + ' ' + matches[0];
+            } else if (matches.length > 1) {
+                appendToTerminal('');
+                matches.forEach(m => appendToTerminal('  ' + m));
+            }
+        }
+        
+        return partial;
+    }
+    
+    function findCommonPrefix(strings) {
+        if (strings.length === 0) return '';
+        let prefix = strings[0];
+        for (let i = 1; i < strings.length; i++) {
+            while (!strings[i].startsWith(prefix)) {
+                prefix = prefix.slice(0, -1);
+                if (prefix === '') return '';
+            }
+        }
+        return prefix;
+    }
+
+    // Handle terminal input
+    terminalInput.addEventListener('keydown', function(e) {
+        if (e.key === 'Tab') {
+            e.preventDefault();
+            const currentValue = this.value;
+            const completed = autocomplete(currentValue);
+            if (completed !== currentValue) {
+                this.value = completed;
+            }
+        } else if (e.key === 'Enter') {
+            e.preventDefault();
+            const cmd = this.value.trim();
+            if (cmd) {
+                executeCommand(cmd);
+                this.value = '';
+            }
+        } else if (e.key === 'ArrowUp') {
+            e.preventDefault();
+            if (historyIndex > 0) {
+                historyIndex--;
+                this.value = commandHistory[historyIndex];
+            }
+        } else if (e.key === 'ArrowDown') {
+            e.preventDefault();
+            if (historyIndex < commandHistory.length - 1) {
+                historyIndex++;
+                this.value = commandHistory[historyIndex];
+            } else {
+                historyIndex = commandHistory.length;
+                this.value = '';
+            }
+        }
+    });
+    
+    // Focus input on terminal click
+    document.getElementById('terminal-container').addEventListener('click', function() {
+        terminalInput.focus();
+    });
+    
+    // Auto-focus the terminal input on page load
+    terminalInput.focus();
+});
+</script>
