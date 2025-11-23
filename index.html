@@ -7,11 +7,11 @@ layout: default
         <div class="terminal-header">
             <span class="prompt">$</span> whoami
         </div>
-        <h1 data-typewriter="true">Test Engineer</h1>
-        <p class="subtitle">Building reliable software, one test at a time.</p>
+        <h1 data-typewriter="true">DevEx Engineer</h1>
+        <p class="subtitle">Making development faster, testing smoother, shipping safer.</p>
         <p class="hero-description">
-            I work with teams to improve their test infrastructure and development practices.
-            Focused on practical solutions that help catch issues early.
+            I help teams build better developer workflows and testing infrastructure.
+            Focused on removing friction and improving the daily experience of shipping code.
         </p>
         <div class="code-block" data-language="typescript">
             <pre><code>interface Engineer {
@@ -19,9 +19,9 @@ layout: default
   readonly philosophy: "Correctness > Cleverness";
   readonly tools: ["TypeScript", "Python", "Jest", "Playwright", "Docker"];
   
-  build<T>(spec: Specification): Result<T, Error>;
-  optimize(experience: DeveloperExperience): void;
-  ensure(quality: QualityMetrics): boolean;
+  test(code: string): TestResult;
+  debug(issue: Issue): Solution;
+  automate(workflow: Process): Pipeline;
 }</code></pre>
         </div>
         <div style="margin-top: 2rem;">
@@ -34,7 +34,7 @@ layout: default
 
 <section class="section">
     <h2>Recent Posts</h2>
-    <p class="section-subtitle">Notes and reflections on software development</p>
+    <p class="section-subtitle">Thoughts on DevEx, testing, and engineering culture</p>
     
     <div class="blog-posts">
         {% for post in site.posts limit:3 %}
